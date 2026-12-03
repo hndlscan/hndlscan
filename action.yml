@@ -1,0 +1,79 @@
+name: "hndlscan: harvest-now-decrypt-later exposure scan"
+description: "Find secrets and keys exposed to harvest-now-decrypt-later (SOPS/age, OpenPGP, SSH, JWKS, certificates) across full git history and get a rotation list."
+author: shivankur-code
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: "Directory to scan."
+    default: "."
+  fail-on:
+    description: "Fail the job if a finding at or above this priority exists: P0, P1, P2, P3 or none."
+    default: "P1"
+  upload-sarif:
+    description: "Upload results to GitHub code scanning (needs 'security-events: write')."
+    default: "true"
+  args:
+    description: "Extra arguments for 'hndlscan scan' (for example --exclude testdata/)."
+    default: ""
+
+outputs:
+  report-json:
+    description: "Path to the JSON report."
+    value: ${{ steps.scan.outputs.json }}
+  report-sarif:
+    description: "Path to the SARIF report."
+    value: ${{ steps.scan.outputs.sarif }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version: "1.26.x"
+        cache: false
+
+    - name: Build hndlscan from the pinned action source
+      shell: bash
+      env:
+        ACTION_REF: ${{ github.action_ref }}
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        go build -trimpath -ldflags "-X main.version=${ACTION_REF:-dev}" -o "$RUNNER_TEMP/hndlscan-bin/hndlscan" ./cmd/hndlscan
+        echo "$RUNNER_TEMP/hndlscan-bin" >> "$GITHUB_PATH"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        EXTRA_ARGS: ${{ inputs.args }}
+      run: |
+        set +e
+        out="$RUNNER_TEMP/hndlscan"
+        # shellcheck disable=SC2086
+        hndlscan scan "$INPUT_PATH" $EXTRA_ARGS --format json --output "$out.json" --fail-on none
+        if [ $? -ne 0 ]; then echo "::error::hndlscan scan failed"; exit 2; fi
+        hndlscan merge "$out.json" --format sarif --output "$out.sarif" --fail-on none
+        hndlscan merge "$out.json" --format md --output "$out.md" --fail-on none
+        cat "$out.md" >> "$GITHUB_STEP_SUMMARY"
+        hndlscan merge "$out.json" --format table --fail-on "$FAIL_ON"
+        code=$?
+        echo "exit=$code" >> "$GITHUB_OUTPUT"
+        echo "json=$out.json" >> "$GITHUB_OUTPUT"
+        echo "sarif=$out.sarif" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF to code scanning
+      if: ${{ inputs.upload-sarif == 'true' }}
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif }}
+        category: hndlscan
+
+    - name: Result
+      shell: bash
+      run: exit ${{ steps.scan.outputs.exit }}

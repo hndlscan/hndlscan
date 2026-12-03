@@ -1,0 +1,7 @@
+/hndlscan
+/hndlscan.exe
+/dist/
+*.sarif
+hndlscan-report*
+*.test
+*.test.exe
