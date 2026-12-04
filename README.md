@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0     # full history; shallow clones miss older exposures (hndlscan warns)
-      - uses: shivankur-code/hndlscan@v0.1.0
+      - uses: shivankur-code/hndlscan@v0.1.1
         with:
           fail-on: P1        # P0, P1, P2, P3 or none
 ```

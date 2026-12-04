@@ -25,14 +25,103 @@ jobs:
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - run: go test ./...
+      - name: Race detector
+        if: runner.os == 'Linux'
+        run: go test -race ./...
 
-  self-scan:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Fuzz every parser
+        run: |
+          set -euo pipefail
+          for target in \
+            ./internal/detect:FuzzDetectors ./internal/detect:FuzzPGPPackets ./internal/detect:FuzzSSHBlobs \
+            ./internal/detect:FuzzSOPSParsers ./internal/probe:FuzzReadKexInit ./internal/probe:FuzzParseTarget \
+            ./internal/importer:FuzzLoad; do
+            pkg="${target%%:*}"; fn="${target##*:}"
+            echo "::group::$fn"
+            go test "$pkg" -run '^$' -fuzz "^${fn}\$" -fuzztime 20s
+            echo "::endgroup::"
+          done
+
+  action-e2e:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: ./
+      - name: Create fixture repository
+        run: |
+          set -euo pipefail
+          fx="$RUNNER_TEMP/fixture"
+          mkdir -p "$fx/deploy" && cd "$fx" && git init -q -b main
+          git config user.name ci && git config user.email ci@example.com
+          sops() { r="$1"; shift; for k in "$@"; do printf '%s: ENC[AES256_GCM,data:YQ==,type:str]\n' "$k"; done; printf 'sops:\n    age:\n        - recipient: %s\n          enc: x\n    mac: m\n' "$r"; }
+          sops age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p DATABASE_URL STRIPE_KEY > deploy/secrets.yaml
+          git add -A && git commit -q -m "classical"
+          sops age1pq1qvzmh9k3wgc6dnxluq7e8qcw8nu8h5yrwy8rge6dc4m6v0glkxyswq6t7a DATABASE_URL > deploy/secrets.yaml
+          git commit -q -am "migrated to pq"
+
+      - name: Action must fail at --fail-on P0
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/fixture
+          fail-on: P0
+          upload-sarif: "false"
+
+      - name: Check strict run
+        env:
+          OUTCOME: ${{ steps.strict.outcome }}
+          REPORT: ${{ steps.strict.outputs.report-json }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = failure || { echo "expected failure, got $OUTCOME"; exit 1; }
+          jq -e '.findings[] | select(.rule=="sops-age-x25519" and .priority=="P0" and (.secrets_to_rotate|index("STRIPE_KEY")))' "$REPORT"
+          jq -e '.coverage[0].history_scanned == true and (.coverage[0].shallow_clone // false) == false' "$REPORT"
+
+      - name: Action passes at --fail-on none
+        id: lenient
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/fixture
+          fail-on: none
+          upload-sarif: "false"
+
+      - name: Validate SARIF (schema + GitHub location rules), including non-file findings
+        env:
+          SARIF: ${{ steps.lenient.outputs.report-sarif }}
+          JSON: ${{ steps.lenient.outputs.report-json }}
+        run: |
+          set -euo pipefail
+          pip install --quiet jsonschema
+          curl -fsSL https://json.schemastore.org/sarif-2.1.0.json -o "$RUNNER_TEMP/sarif-schema.json"
+          printf 'name,system,created_at\nci-key,example-saas,2020-01-01\n' > "$RUNNER_TEMP/inv.csv"
+          hndlscan import "$RUNNER_TEMP/inv.csv" --format json -o "$RUNNER_TEMP/inv.json" --fail-on none
+          hndlscan probe github.com ssh://github.com --format json -o "$RUNNER_TEMP/probe.json" --fail-on none
+          hndlscan merge "$JSON" "$RUNNER_TEMP/inv.json" "$RUNNER_TEMP/probe.json" --format sarif -o "$RUNNER_TEMP/all.sarif" --fail-on none
+          python scripts/validate_sarif.py "$RUNNER_TEMP/sarif-schema.json" "$SARIF" "$RUNNER_TEMP/all.sarif"
+
+      - name: Shallow checkout must warn
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 "file://$RUNNER_TEMP/fixture" "$RUNNER_TEMP/shallow"
+          hndlscan scan "$RUNNER_TEMP/shallow" --fail-on none 2> "$RUNNER_TEMP/err.txt"
+          grep -q "shallow clone" "$RUNNER_TEMP/err.txt"
+
+  published-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: shivankur-code/hndlscan@v0.1.0
         with:
           fail-on: none
           upload-sarif: "false"

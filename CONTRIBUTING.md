@@ -5,12 +5,15 @@ Thanks for helping organizations find what to rotate.
 ## Development
 
 ```sh
-go test ./...
+go test ./...                     # unit, integration and end-to-end tests (no network)
+go test -race ./...               # Linux/macOS
 go vet ./...
-gofmt -l .     # must print nothing
+gofmt -l .                        # must print nothing
+go test ./internal/detect -run '^$' -fuzz '^FuzzDetectors$' -fuzztime 60s   # fuzz a parser
+python scripts/validate_sarif.py sarif-2.1.0.json out.sarif               # SARIF schema + GitHub upload rules
 ```
 
-Tests must not need the network (the probe and GitHub tests use local servers).
+Tests must not need the network (the probe and GitHub tests use local servers). Fuzz targets live in `*/fuzz_test.go`; failing inputs saved under `testdata/fuzz/` are permanent regression tests, so commit them.
 
 ## Adding a detector
 

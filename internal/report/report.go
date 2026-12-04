@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"sort"
 	"strings"
@@ -366,6 +367,21 @@ type sarifLogical struct {
 
 var classSeverity = map[string]string{"A": "9.0", "B": "8.0", "T": "6.5", "C": "5.0"}
 
+// virtualURI builds a relative URI for findings that are not files.
+func virtualURI(kind, name string) string {
+	if name == "" {
+		name = "unknown"
+	}
+	var segs []string
+	for _, s := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == '\\' }) {
+		if s == "." || s == ".." {
+			s = "_"
+		}
+		segs = append(segs, url.PathEscape(s))
+	}
+	return "hndlscan-virtual/" + kind + "/" + strings.Join(segs, "/")
+}
+
 func writeSARIF(w io.Writer, r Report) error {
 	used := map[string]bool{}
 	for _, f := range r.Findings {
@@ -425,10 +441,19 @@ func writeSARIF(w io.Writer, r Report) error {
 			res.Locations = []sarifLocation{{PhysicalLocation: pl}}
 		} else {
 			name := f.Location.Host
+			kind := "endpoint"
 			if name == "" {
 				name = strings.Trim(f.Location.System+":"+f.Location.Path, ":")
+				kind = "resource"
+				if f.Location.Repo != "" {
+					name = strings.Trim(f.Location.Repo+":"+name, ":")
+				}
 			}
-			res.Locations = []sarifLocation{{LogicalLocations: []sarifLogical{{Name: name, Kind: "resource"}}}}
+			// GitHub code scanning rejects a whole upload if any result lacks
+			// an artifact location, so non-file findings get a stable virtual path.
+			pl := &sarifPhysical{}
+			pl.ArtifactLocation.URI = virtualURI(kind, name)
+			res.Locations = []sarifLocation{{PhysicalLocation: pl, LogicalLocations: []sarifLogical{{Name: name, Kind: "resource"}}}}
 		}
 		if f.Location.FirstCommitted != nil {
 			res.Properties["first_committed"] = f.Location.FirstCommitted.Format("2006-01-02")

@@ -63,19 +63,24 @@ func ParseTarget(s string) (Target, error) {
 				port = "443"
 			}
 		}
-		return Target{scheme, host, port}, nil
+		return finishTarget(s, scheme, host, port)
 	}
 	host, port, err := net.SplitHostPort(s)
 	if err != nil {
 		host, port = s, "443"
 	}
-	if _, err := strconv.Atoi(port); err != nil || host == "" {
-		return Target{}, fmt.Errorf("invalid target %q", s)
-	}
 	if port == "22" {
 		scheme = "ssh"
 	}
-	return Target{scheme, host, port}, nil
+	return finishTarget(s, scheme, host, port)
+}
+
+func finishTarget(raw, scheme, host, port string) (Target, error) {
+	n, err := strconv.Atoi(port)
+	if err != nil || n < 1 || n > 65535 || strings.TrimSpace(host) == "" || strings.ContainsAny(host, " /") {
+		return Target{}, fmt.Errorf("invalid target %q", raw)
+	}
+	return Target{scheme, strings.ToLower(host), strconv.Itoa(n)}, nil
 }
 
 // Probe dispatches on the target scheme.
@@ -87,6 +92,20 @@ func Probe(ctx context.Context, t Target, timeout time.Duration) ([]finding.Find
 }
 
 var pqGroups = []tls.CurveID{tls.X25519MLKEM768, tls.SecP256r1MLKEM768, tls.SecP384r1MLKEM1024}
+
+// allCipherSuites offers every suite Go implements, including RSA key
+// transport, so that legacy servers are classified instead of failing the
+// handshake. Only the handshake runs; no application data is exchanged.
+func allCipherSuites() []uint16 {
+	var ids []uint16
+	for _, s := range tls.CipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	for _, s := range tls.InsecureCipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	return ids
+}
 
 func handshake(ctx context.Context, t Target, timeout time.Duration, cfg *tls.Config) (tls.ConnectionState, error) {
 	d := tls.Dialer{NetDialer: &net.Dialer{Timeout: timeout}, Config: cfg}
@@ -102,7 +121,7 @@ func handshake(ctx context.Context, t Target, timeout time.Duration, cfg *tls.Co
 
 // ProbeTLS reports the negotiated key exchange and certificate key algorithm.
 func ProbeTLS(ctx context.Context, t Target, timeout time.Duration) ([]finding.Finding, error) {
-	base := &tls.Config{ServerName: t.Host, MinVersion: tls.VersionTLS10, CurvePreferences: append(append([]tls.CurveID{}, pqGroups...), tls.X25519, tls.CurveP256, tls.CurveP384, tls.CurveP521)}
+	base := &tls.Config{ServerName: t.Host, MinVersion: tls.VersionTLS10, CipherSuites: allCipherSuites(), CurvePreferences: append(append([]tls.CurveID{}, pqGroups...), tls.X25519, tls.CurveP256, tls.CurveP384, tls.CurveP521)}
 	verified := true
 	st, err := handshake(ctx, t, timeout, base)
 	if err != nil {

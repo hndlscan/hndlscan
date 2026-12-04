@@ -58,6 +58,9 @@ func detectJWK(p string, data []byte) []Hit {
 			line = lineOf(data, searchFrom+i)
 			searchFrom += i + 5
 		}
+		if strings.TrimSpace(k.Kty) == "" {
+			continue // not a JWK
+		}
 		bits := 0
 		if strings.EqualFold(k.Kty, "RSA") {
 			bits = new(big.Int).SetBytes(b64urlLen(k.N)).BitLen()

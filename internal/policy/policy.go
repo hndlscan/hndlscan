@@ -100,6 +100,9 @@ var table = map[string]Algo{
 
 // Lookup classifies a normalized algorithm name.
 func Lookup(name string) Algo {
+	if strings.TrimSpace(name) == "" {
+		return Algo{Name: "unknown", Status: Unknown}
+	}
 	key := strings.ToLower(strings.TrimSpace(name))
 	key = strings.NewReplacer("_", "-", " ", "").Replace(key)
 	switch key {
@@ -176,6 +179,9 @@ func TLSGroup(id uint16) Algo {
 
 // SSHKex classifies an SSH key-exchange method name.
 func SSHKex(name string) Algo {
+	if strings.TrimSpace(name) == "" {
+		return Algo{Name: "unknown", Status: Unknown}
+	}
 	n := strings.ToLower(name)
 	switch {
 	case strings.HasPrefix(n, "mlkem768x25519"):
@@ -201,6 +207,9 @@ func SSHKex(name string) Algo {
 // SSHKeyType classifies an SSH public key or host key algorithm name.
 // rsaBits may be 0 if unknown.
 func SSHKeyType(name string, rsaBits int) Algo {
+	if strings.TrimSpace(name) == "" {
+		return Algo{Name: "unknown", Status: Unknown}
+	}
 	n := strings.ToLower(name)
 	switch {
 	case strings.Contains(n, "mldsa") || strings.Contains(n, "ml-dsa"):
@@ -262,7 +271,11 @@ func JOSE(kty, crv, alg string, rsaBits int) Algo {
 	case "ML-DSA-44", "ML-DSA-65", "ML-DSA-87":
 		return Algo{alg, PostQuantum, ""}
 	}
-	return Algo{strings.TrimSpace(kty + " " + crv + " " + alg), Unknown, ""}
+	name := strings.TrimSpace(kty + " " + crv + " " + alg)
+	if name == "" {
+		name = "JOSE (unspecified)"
+	}
+	return Algo{name, Unknown, ""}
 }
 
 func withName(a Algo, name string) Algo {

@@ -215,6 +215,9 @@ func gitleaks(data []byte, name string) ([]finding.Finding, error) {
 	if err := json.Unmarshal(data, &arr); err != nil {
 		return nil, err
 	}
+	if err := requireKeys(arr, "a Gitleaks/Betterleaks finding", "RuleID", "ruleId"); err != nil {
+		return nil, err
+	}
 	var out []finding.Finding
 	for _, r := range arr {
 		rule := str(r, "RuleID", "ruleId")
@@ -309,6 +312,9 @@ func awsCredentialReport(data []byte, o Options) ([]finding.Finding, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !csvHasColumns(data, "user", "arn", "access_key_1_active") {
+		return nil, fmt.Errorf("not an AWS IAM credential report (expected columns user, arn, access_key_1_active)")
+	}
 	var out []finding.Finding
 	for _, r := range rows {
 		user := r["user"]
@@ -342,6 +348,42 @@ func awsCredentialReport(data []byte, o Options) ([]finding.Finding, error) {
 	return out, nil
 }
 
+func csvHasColumns(data []byte, cols ...string) bool {
+	r := csv.NewReader(bytes.NewReader(data))
+	r.FieldsPerRecord = -1
+	hdr, err := r.Read()
+	if err != nil {
+		return false
+	}
+	set := map[string]bool{}
+	for _, h := range hdr {
+		set[strings.ToLower(strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")))] = true
+	}
+	for _, c := range cols {
+		if !set[c] {
+			return false
+		}
+	}
+	return true
+}
+
+// requireKeys fails unless every element has at least one of the keys, so a
+// wrong --type is an error instead of a silent "no findings".
+func requireKeys(arr []map[string]any, what string, keys ...string) error {
+	for i, e := range arr {
+		ok := false
+		for _, k := range keys {
+			if has(e, k) {
+				ok = true
+			}
+		}
+		if !ok {
+			return fmt.Errorf("element %d is not %s (missing %s)", i, what, strings.Join(keys, "/"))
+		}
+	}
+	return nil
+}
+
 func maxP(a, b finding.Priority) finding.Priority {
 	if a > b {
 		return a
@@ -352,6 +394,9 @@ func maxP(a, b finding.Priority) finding.Priority {
 func azureApps(data []byte, o Options) ([]finding.Finding, error) {
 	var apps []map[string]any
 	if err := json.Unmarshal(data, &apps); err != nil {
+		return nil, err
+	}
+	if err := requireKeys(apps, "an Azure app registration", "appId"); err != nil {
 		return nil, err
 	}
 	var out []finding.Finding
@@ -385,6 +430,9 @@ func azureApps(data []byte, o Options) ([]finding.Finding, error) {
 func gcpKeys(data []byte, o Options) ([]finding.Finding, error) {
 	var keys []map[string]any
 	if err := json.Unmarshal(data, &keys); err != nil {
+		return nil, err
+	}
+	if err := requireKeys(keys, "a GCP service account key", "keyType"); err != nil {
 		return nil, err
 	}
 	var out []finding.Finding
