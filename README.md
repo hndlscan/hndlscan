@@ -2,6 +2,8 @@
 
 **Find the secrets that "harvest now, decrypt later" may already have put at risk, and get a prioritized list of what to rotate.**
 
+![hndlscan flags five secrets to rotate: the file was moved to a post-quantum age1pq recipient, but its 2024 ciphertext for a classical X25519 recipient is still in git history](docs/demo.png)
+
 On 2026-12-02 the NSA told national security system owners to *immediately* accelerate the move to post-quantum cryptography, and its inventory checklist excludes every elliptic curve except P-384 and P-521 ([advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), [joint ONCD/NSA/CISA statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities)). That rules out P-256 and the Curve25519 family (X25519 and Ed25519).
 
 Upgrading TLS protects **future** traffic. It does nothing for secrets that were **already** encrypted with those algorithms, wherever that ciphertext now lives: git history, every clone and fork, CI caches, backups, recorded traffic. `hndlscan` finds those secrets and tells you which to rotate first.
