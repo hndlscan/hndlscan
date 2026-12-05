@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 const x25519Recipient = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"

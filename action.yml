@@ -1,6 +1,6 @@
 name: "hndlscan: harvest-now-decrypt-later exposure scan"
 description: "Find secrets and keys exposed to harvest-now-decrypt-later (SOPS/age, OpenPGP, SSH, JWKS, certificates) across full git history and get a rotation list."
-author: shivankur-code
+author: hndlscan
 branding:
   icon: shield
   color: purple

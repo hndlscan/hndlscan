@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/finding"
 )
 
 const classic = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"

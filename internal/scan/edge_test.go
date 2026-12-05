@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/finding"
 )
 
 func needGit(t *testing.T) {

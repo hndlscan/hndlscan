@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/finding"
 )
 
 func target(t *testing.T, addr string) Target {

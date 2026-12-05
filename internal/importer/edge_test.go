@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/finding"
 )
 
 func day(n int) string { return now.AddDate(0, 0, -n).Format("2006-01-02") }

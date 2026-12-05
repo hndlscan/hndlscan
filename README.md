@@ -29,10 +29,10 @@ It never decrypts anything, never prints secret values, and makes no network cal
 ## Install
 
 ```sh
-go install github.com/shivankur-code/hndlscan/cmd/hndlscan@latest   # Go 1.26+
+go install github.com/hndlscan/hndlscan/cmd/hndlscan@latest   # Go 1.26+
 ```
 
-Or download a binary from [Releases](https://github.com/shivankur-code/hndlscan/releases) (each has a build provenance attestation: `gh attestation verify <file> -R shivankur-code/hndlscan`), or use the container:
+Or download a binary from [Releases](https://github.com/hndlscan/hndlscan/releases) (each has a build provenance attestation: `gh attestation verify <file> -R hndlscan/hndlscan`), or use the container:
 
 ```sh
 docker build -t hndlscan . && docker run --rm -v "$PWD:/repo:ro" hndlscan
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0     # full history; shallow clones miss older exposures (hndlscan warns)
-      - uses: shivankur-code/hndlscan@v0.1.1
+      - uses: hndlscan/hndlscan@v0.2.0
         with:
           fail-on: P1        # P0, P1, P2, P3 or none
 ```
@@ -133,4 +133,4 @@ New detectors, importers for more SaaS platforms, and policy reviews are very we
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE). Created and maintained by [@shivankur-code](https://github.com/shivankur-code).

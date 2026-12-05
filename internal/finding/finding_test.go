@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 func TestParsePriority(t *testing.T) {

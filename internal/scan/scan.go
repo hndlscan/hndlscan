@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/detect"
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/detect"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 // Options configure a scan.

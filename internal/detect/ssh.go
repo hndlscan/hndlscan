@@ -10,8 +10,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 var reSSHPub = regexp.MustCompile(`(?m)(?:^|[\s"'=,])((?:sk-)?(?:ssh-ed25519|ssh-ed448|ecdsa-sha2-nistp(?:256|384|521)|ssh-rsa|ssh-dss|ssh-mldsa[0-9a-z\-]*)(?:@openssh\.com)?)\s+(AAAA[A-Za-z0-9+/]{16,}={0,2})`)

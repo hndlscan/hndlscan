@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 func selfCert(t *testing.T, key any, pub any) tls.Certificate {

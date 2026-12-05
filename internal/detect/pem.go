@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 // Now is the clock used to decide certificate expiry; tests may override it.

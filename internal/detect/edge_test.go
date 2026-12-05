@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 // ---------- shared builders ----------

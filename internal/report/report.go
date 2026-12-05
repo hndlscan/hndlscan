@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/policy"
-	"github.com/shivankur-code/hndlscan/internal/rules"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/rules"
 )
 
 // Formats lists supported output formats.
@@ -42,7 +42,7 @@ func New(version, command string, targets []string, fs []finding.Finding, covera
 	}
 	finding.Sort(fs)
 	r := Report{
-		Schema: "https://github.com/shivankur-code/hndlscan/schema/report-v1", Tool: "hndlscan", Version: version,
+		Schema: "https://github.com/hndlscan/hndlscan/schema/report-v1", Tool: "hndlscan", Version: version,
 		PolicyVersion: policy.Version, GeneratedAt: time.Now().UTC().Truncate(time.Second), Command: command,
 		Targets: targets, Summary: finding.Summarize(fs), Findings: fs,
 	}
@@ -467,7 +467,7 @@ func writeSARIF(w io.Writer, r Report) error {
 		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
 		Version: "2.1.0",
 		Runs: []sarifRun{{
-			Tool:    sarifTool{Driver: sarifDriver{Name: "hndlscan", Version: r.Version, InformationURI: "https://github.com/shivankur-code/hndlscan", Rules: srules}},
+			Tool:    sarifTool{Driver: sarifDriver{Name: "hndlscan", Version: r.Version, InformationURI: "https://github.com/hndlscan/hndlscan", Rules: srules}},
 			Results: results,
 		}},
 	}

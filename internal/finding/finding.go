@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/policy"
 )
 
 // Class groups findings by why they matter.

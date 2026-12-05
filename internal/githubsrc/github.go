@@ -20,10 +20,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/detect"
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/policy"
-	"github.com/shivankur-code/hndlscan/internal/scan"
+	"github.com/hndlscan/hndlscan/internal/detect"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/scan"
 )
 
 func detectAlgoSealedBox() policy.Algo {

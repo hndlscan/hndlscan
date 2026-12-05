@@ -121,7 +121,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: shivankur-code/hndlscan@v0.1.0
+      - name: Published action at the org path
+        uses: hndlscan/hndlscan@v0.1.1
+        with:
+          fail-on: none
+          upload-sarif: "false"
+          args: --exclude internal/ --exclude cmd/
+      - name: Pre-transfer reference still resolves via GitHub redirect
+        uses: shivankur-code/hndlscan@v0.1.1
         with:
           fail-on: none
           upload-sarif: "false"

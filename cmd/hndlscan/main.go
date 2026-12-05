@@ -20,14 +20,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
-	"github.com/shivankur-code/hndlscan/internal/githubsrc"
-	"github.com/shivankur-code/hndlscan/internal/importer"
-	"github.com/shivankur-code/hndlscan/internal/policy"
-	"github.com/shivankur-code/hndlscan/internal/probe"
-	"github.com/shivankur-code/hndlscan/internal/report"
-	"github.com/shivankur-code/hndlscan/internal/rules"
-	"github.com/shivankur-code/hndlscan/internal/scan"
+	"github.com/hndlscan/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/githubsrc"
+	"github.com/hndlscan/hndlscan/internal/importer"
+	"github.com/hndlscan/hndlscan/internal/policy"
+	"github.com/hndlscan/hndlscan/internal/probe"
+	"github.com/hndlscan/hndlscan/internal/report"
+	"github.com/hndlscan/hndlscan/internal/rules"
+	"github.com/hndlscan/hndlscan/internal/scan"
 )
 
 var version = "dev"

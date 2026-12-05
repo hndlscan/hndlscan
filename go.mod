@@ -1,4 +1,4 @@
-module github.com/shivankur-code/hndlscan
+module github.com/hndlscan/hndlscan
 
 go 1.26
 

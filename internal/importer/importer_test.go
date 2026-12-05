@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shivankur-code/hndlscan/internal/finding"
+	"github.com/hndlscan/hndlscan/internal/finding"
 )
 
 var now = time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)

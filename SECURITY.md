@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues in hndlscan privately through [GitHub private vulnerability reporting](https://github.com/shivankur-code/hndlscan/security/advisories/new). Do not open a public issue.
+Please report security issues in hndlscan privately through [GitHub private vulnerability reporting](https://github.com/hndlscan/hndlscan/security/advisories/new). Do not open a public issue.
 
 Particularly important:
 
