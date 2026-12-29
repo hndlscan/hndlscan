@@ -221,6 +221,33 @@ func TestSOPSEncodings(t *testing.T) {
 	}
 }
 
+// SOPS encrypts every document of a multi-document YAML file and repeats the
+// metadata in each one, so names after the first "---" need rotating too.
+func TestSOPSMultiDocumentYAML(t *testing.T) {
+	doc := func(key, recipient string) string {
+		return "stringData:\n    " + key + ": ENC[AES256_GCM,data:a,type:str]\nsops:\n    age:\n        - recipient: " + recipient + "\n          enc: x\n    mac: m\n"
+	}
+	first, second := doc("DB_PASSWORD", x25519Recipient), doc("API_KEY", x25519Recipient)
+	for name, c := range map[string]struct{ in, want string }{
+		"two documents":             {first + "---\n" + second, "stringData.API_KEY,stringData.DB_PASSWORD"},
+		"empty and plain documents": {"---\n---\nkind: Namespace\n---\n" + first + "---\n" + second + "---\n", "stringData.API_KEY,stringData.DB_PASSWORD"},
+		"malformed later document":  {first + "---\na: [unclosed\n", "stringData.DB_PASSWORD"},
+		"classical in second only":  {doc("OTHER", pqRecipient) + "---\n" + second, "stringData.API_KEY,stringData.OTHER"},
+	} {
+		h := onlyRule(t, Run("s.yaml", []byte(c.in)), "sops-age-x25519")
+		if got := strings.Join(sorted(h.Secrets), ","); got != c.want {
+			t.Errorf("%s: got %s, want %s", name, got, c.want)
+		}
+	}
+	h := onlyRule(t, Run("s.yaml", []byte(first+"---\n"+second)), "sops-age-x25519")
+	if !strings.Contains(h.Detail, "1 of 1") || h.Line != 5 {
+		t.Errorf("a recipient repeated in each document must count once, at its first line: line %d, %s", h.Line, h.Detail)
+	}
+	if hs := Run("s.yaml", []byte(doc("A", pqRecipient)+"---\n"+doc("B", pqRecipient))); len(hs) != 0 {
+		t.Errorf("post-quantum documents flagged: %+v", hs)
+	}
+}
+
 func TestSOPSRecipientCombinations(t *testing.T) {
 	rsa2048 := pgpEncArmored(t, pkeskV3(1, rsaMPI(2048)))
 	rsa4096 := pgpEncArmored(t, pkeskV3(1, rsaMPI(4096)))

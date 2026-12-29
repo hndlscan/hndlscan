@@ -183,29 +183,57 @@ func sopsHits(info sopsInfo) []Hit {
 	return nil
 }
 
+// parseSOPSStructured reads every document in the file. SOPS encrypts each
+// document of a multi-document YAML file and repeats the metadata in each one.
 func parseSOPSStructured(data []byte) (sopsInfo, bool) {
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
-		return sopsInfo{}, false
-	}
-	if root.Kind != yaml.DocumentNode || len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
-		return sopsInfo{}, false
-	}
-	m := root.Content[0]
 	var info sopsInfo
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		k, v := m.Content[i], m.Content[i+1]
-		if k.Value == "sops" && v.Kind == yaml.MappingNode {
-			info.isSOPS = true
-			collectSOPSRecipients(v, &info)
+	seen := map[string]bool{}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	for {
+		var root yaml.Node
+		// On a syntax error keep what the earlier documents gave us.
+		if err := dec.Decode(&root); err != nil {
+			break
+		}
+		if root.Kind != yaml.DocumentNode || len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
 			continue
 		}
-		collectENC(v, k.Value, &info.secrets)
+		m := root.Content[0]
+		var doc sopsInfo
+		for i := 0; i+1 < len(m.Content); i += 2 {
+			k, v := m.Content[i], m.Content[i+1]
+			if k.Value == "sops" && v.Kind == yaml.MappingNode {
+				doc.isSOPS = true
+				collectSOPSRecipients(v, &doc)
+				continue
+			}
+			collectENC(v, k.Value, &doc.secrets)
+		}
+		if !doc.isSOPS {
+			continue
+		}
+		info.isSOPS = true
+		info.secrets = append(info.secrets, doc.secrets...)
+		for _, r := range doc.age {
+			if !seen["age "+r.value] {
+				seen["age "+r.value] = true
+				info.age = append(info.age, r)
+			}
+		}
+		for _, r := range doc.pgp {
+			if !seen["pgp "+r.value] {
+				seen["pgp "+r.value] = true
+				info.pgp = append(info.pgp, r)
+			}
+		}
+		for _, o := range doc.others {
+			if !seen["other "+o] {
+				seen["other "+o] = true
+				info.others = append(info.others, o)
+			}
+		}
 	}
-	if !info.isSOPS {
-		return sopsInfo{}, false
-	}
-	return info, true
+	return info, info.isSOPS
 }
 
 func collectSOPSRecipients(n *yaml.Node, info *sopsInfo) {
