@@ -4,7 +4,9 @@
 
 ![hndlscan flags five secrets to rotate: the file was moved to a post-quantum age1pq recipient, but its 2024 ciphertext for a classical X25519 recipient is still in git history](docs/demo.png)
 
-On 2026-12-02 the NSA told national security system owners to *immediately* accelerate the move to post-quantum cryptography, and its inventory checklist excludes every elliptic curve except P-384 and P-521 ([advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), [joint ONCD/NSA/CISA statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities)). That rules out P-256 and the Curve25519 family (X25519 and Ed25519).
+**Do you keep SOPS or age files in git?** Since version 1.4.0 (December 2026), the `age` command warns when a key is not post-quantum. [SOPS does not show that warning](https://devops-daily.com/posts/age-1-4-post-quantum-sops-secrets), and moving to a new key does not change the copies already in your git history. Run `hndlscan scan .` in a full clone to list the secrets in those old copies, by name, without decrypting anything.
+
+On 2026-12-02 the NSA told national security system owners to *immediately* accelerate the move to post-quantum cryptography, and its inventory checklist excludes every elliptic curve except P-384 and P-521 ([advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), [joint ONCD/NSA/CISA statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities)). That rules out P-256 and the Curve25519 family (X25519 and Ed25519). The joint statement also says there is no immediate and widespread threat, so treat this as planned work, not an emergency.
 
 Upgrading TLS protects **future** traffic. It does nothing for secrets that were **already** encrypted with those algorithms, wherever that ciphertext now lives: git history, every clone and fork, CI caches, backups, recorded traffic. `hndlscan` finds those secrets and tells you which to rotate first.
 
@@ -95,7 +97,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0     # full history; shallow clones miss older exposures (hndlscan warns)
-      - uses: hndlscan/hndlscan@v0.2.0
+      - uses: hndlscan/hndlscan@v0.2.1
         with:
           fail-on: P1        # P0, P1, P2, P3 or none
 ```
